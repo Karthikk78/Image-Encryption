@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lockframe – Image encryption</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header><div class="wrap">
+<a class="logo" href="#top"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#7d92ff" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5 4 6v5.5c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10V6l-8-3.5Z"/><rect x="8.5" y="10.5" width="7" height="5" rx="1" fill="#7d92ff" stroke="none"/><path d="M10 10.5V9a2 2 0 0 1 4 0v1.5"/></svg>Lockframe</a>
+<nav><a href="#how">How it works</a><a href="#security">Security</a><a href="#scope">Scope</a></nav>
+<span class="pill nav-hide">PRD v1.0</span>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="wrap">
+<h1>Encrypt an image. Share it safely.</h1>
+<p>Authenticated encryption that runs in your browser. Your image and key are never uploaded.</p>
+</div></div>
+
+<div class="wrap">
+<div class="card tool">
+<div class="tabs" role="tablist">
+<button role="tab" id="tab-enc" aria-selected="true">Encrypt</button>
+<button role="tab" id="tab-dec" aria-selected="false">Decrypt</button>
+</div>
+<div class="pane">
+<div class="drop" id="drop">
+<button class="circle" id="pick" aria-label="Choose file"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<div class="fname" id="fname">Drop an image here</div>
+<p class="hint" id="fhint">PNG, JPEG, WebP, GIF or BMP, up to 25 MB</p>
+<input type="file" id="file" hidden>
+</div>
+<div class="keyrow">
+<input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Key or passphrase" aria-label="Key or passphrase">
+<button class="btn" id="gen" type="button">Generate key</button>
+<button class="btn" id="show" type="button">Show</button>
+</div>
+<p class="note" id="keynote">Keep the key separate from the encrypted file. Lost keys cannot be recovered.</p>
+<button class="btn primary go" id="run" disabled>Encrypt image</button>
+<div class="bar" id="bar"><i></i></div>
+<div class="msg" id="err" role="alert"></div>
+</div>
+</div>
+
+<div class="card result" id="result" aria-live="polite">
+<div class="rhead">
+<div class="ring"><svg width="96" height="96" viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="var(--line)" stroke-width="8"/><circle id="arc" cx="48" cy="48" r="42" fill="none" stroke="var(--ok)" stroke-width="8" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" style="transition:stroke-dashoffset .8s"/></svg><b id="rlabel">Verified</b></div>
+<div><h2 id="rtitle"></h2><p id="rsub"></p></div>
+</div>
+<div class="rbody">
+<ul class="checks" id="checks"></ul>
+<div class="preview" id="preview"></div>
+</div>
+<div class="tamper" id="tamperbox" hidden><span>Integrity test: change one byte of the encrypted file and try to decrypt it with the same key.</span><button class="btn" id="tamper">Run tamper test</button></div>
+</div>
+</div>
+
+<section class="s" id="how"><div class="wrap">
+<h2>How it works</h2>
+<p>The same flow the PRD describes: validate, protect, store, restore only after verification.</p>
+<ol class="steps">
+<li class="card"><b>Validate</b><span>Type, size and readability are checked before anything is processed.</span></li>
+<li class="card"><b>Derive a key</b><span>Your key is stretched with PBKDF2 (SHA-256) and a random salt into a 256-bit AES key.</span></li>
+<li class="card"><b>Encrypt</b><span>AES-256-GCM protects the image bytes. The file header is authenticated too.</span></li>
+<li class="card"><b>Save</b><span>A new .imgenc file is created. Your source image is never overwritten.</span></li>
+<li class="card"><b>Decrypt</b><span>Plaintext is released only after the authentication tag verifies.</span></li>
+</ol>
+</div></section>
+
+<section class="s" id="security"><div class="wrap">
+<h2>Security behaviour</h2>
+<p>Requirements from the PRD that this prototype implements.</p>
+<div class="card scroll"><table>
+<thead><tr><th>Requirement</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td>FR-01 Input validation</td><td>Unsupported, empty, oversized or undecodable files are rejected with a plain-language error.</td></tr>
+<tr><td>FR-02 Hidden content</td><td>The encrypted file is not a valid image and holds no readable pixels.</td></tr>
+<tr><td>FR-03 Key required</td><td>A wrong or missing key never produces output. There is no plaintext fallback.</td></tr>
+<tr><td>FR-04 Tamper detection</td><td>Any changed byte in the header or ciphertext fails with one generic integrity error.</td></tr>
+<tr><td>FR-08 Safe output</td><td>Results are saved as new files. Originals stay untouched.</td></tr>
+<tr><td>FR-09 No sensitive logs</td><td>Image bytes, keys and passphrases are never logged or sent over the network.</td></tr>
+<tr><td>FR-10 Versioned format</td><td>The header carries a version byte. Unknown versions are refused.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="s" id="scope"><div class="wrap">
+<h2>Scope and limits</h2>
+<p>Encryption is one layer. These limits come directly from the PRD.</p>
+<div class="two">
+<div class="card"><h3>Protected</h3><ul><li>Image content at rest and in transit</li><li>Detection of modified encrypted files</li><li>Original file name and type (stored inside the encrypted payload)</li></ul></div>
+<div class="card"><h3>Not protected</h3><ul><li>A compromised device or an authorized recipient copying the image</li><li>Lost keys. They cannot be recovered</li><li>Regulatory compliance for any specific domain</li><li>Image size and the fact that a file is encrypted</li></ul></div>
+</div>
+</div></section>
+</main>
+
+<footer><div class="wrap">Lockframe prototype built from the Image Encryption PRD, version 1.0. Uses the browser’s Web Crypto API. A security specialist should review the construction before real sensitive-data use.</div></footer>
+
+<script src="js/crypto.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
